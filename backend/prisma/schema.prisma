@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Package {
+  id                String   @id @default(cuid())
+  packageId         String   @unique
+  name              String
+  maxPagesPerAlbum  Int
+  maxAlbumsPerDay   Int
+  maxAlbumsPerMonth Int
+  maxImageSizeMB    Int
+  albumValidityDays Int
+  price             String
+  qrImage           String?  @db.Text
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  vendors           Vendor[]
+  transactions      Transaction[]
+}
+
+model Vendor {
+  id                String   @id @default(cuid())
+  vendorId          String   @unique
+  username          String   @unique
+  password          String
+  name              String
+  logoUrl           String   @db.Text
+  themeColor        String
+  address           String
+  contactPhone      String
+  promotionalText   String   @db.Text
+  status            String   @default("ACTIVE") // ACTIVE, PENDING, REJECTED
+  packageId         String?
+  package           Package? @relation(fields: [packageId], references: [packageId])
+  albums            Album[]
+  transactions      Transaction[]
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  vendorId      String
+  vendor        Vendor   @relation(fields: [vendorId], references: [vendorId])
+  packageId     String
+  package       Package  @relation(fields: [packageId], references: [packageId])
+  amount        String
+  type          String   // "REGISTRATION", "RECHARGE", "UPGRADE"
+  status        String   @default("COMPLETED") // PENDING, COMPLETED, REJECTED
+  transactionId String?  // ID submitted by vendor for QR payments
+  createdAt     DateTime @default(now())
+}
+
+model Album {
+  id           String   @id @default(cuid())
+  pincode      String   @unique
+  vendorId     String
+  vendor       Vendor   @relation(fields: [vendorId], references: [vendorId])
+  customerName String
+  coverImage   String?
+  backImage    String?
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+  images       Image[]
+}
+
+model Admin {
+  id       String @id @default(cuid())
+  username String @unique
+  password String
+}
+
+model Image {
+  id       String @id @default(cuid())
+  albumId  String
+  album    Album  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  url      String
+  order    Int    @default(0)
+}
